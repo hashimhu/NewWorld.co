@@ -1,0 +1,229 @@
+{
+  "entities": {
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Private PII record isolated to the owning user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Public player profile for Sovereign Realm multiplayer world.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "homeCountry": { "type": "string", "minLength": 2, "maxLength": 3, "pattern": "^[A-Z]{2,3}$" },
+        "cashK": { "type": "number" },
+        "careerTrack": { "type": "string", "enum": ["military", "civil", "sports", "politics"] },
+        "careerXp": { "type": "number" },
+        "careerRank": { "type": "number" },
+        "villaCount": { "type": "number" },
+        "prestige": { "type": "number" },
+        "isWorldBuilder": { "type": "boolean" },
+        "lastShiftAt": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "homeCountry", "cashK", "careerTrack", "careerXp", "careerRank", "villaCount", "prestige", "isWorldBuilder", "lastShiftAt", "createdAt", "updatedAt"]
+    },
+    "VillaClaim": {
+      "title": "VillaClaim",
+      "description": "Claimed resident villa plot in one of 50,000 plots worldwide.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[A-Z]{2,3}_[0-9]+_[0-9]+$" },
+        "countryCode": { "type": "string", "minLength": 2, "maxLength": 3, "pattern": "^[A-Z]{2,3}$" },
+        "cityIndex": { "type": "number" },
+        "plotIndex": { "type": "number" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerName": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "villaName": { "type": "string", "minLength": 2, "maxLength": 50 },
+        "tier": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "countryCode", "cityIndex", "plotIndex", "ownerId", "ownerName", "villaName", "tier", "createdAt", "updatedAt"]
+    },
+    "CountryDelta": {
+      "title": "CountryDelta",
+      "description": "Live dynamic state override for one of the 50 countries.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 2, "maxLength": 3, "pattern": "^[A-Z]{2,3}$" },
+        "gdpB": { "type": "number" },
+        "treasuryM": { "type": "number" },
+        "taxPct": { "type": "number" },
+        "happiness": { "type": "number" },
+        "supplyChainIndex": { "type": "number" },
+        "border": { "type": "object" },
+        "president": { "type": "object" },
+        "primeMinister": { "type": "object" },
+        "election": { "type": "object" },
+        "resources": { "type": "object" },
+        "military": { "type": "object" },
+        "football": { "type": "object" },
+        "cricket": { "type": "object" },
+        "cityBuildings": { "type": "object" },
+        "claimedVillaCount": { "type": "number" },
+        "lastMatchHostedAt": { "type": "number" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "updatedBy", "updatedAt"]
+    },
+    "TradeOffer": {
+      "title": "TradeOffer",
+      "description": "Nation-to-nation arms or supply-chain resource trade listing.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerCountry": { "type": "string", "minLength": 2, "maxLength": 3, "pattern": "^[A-Z]{2,3}$" },
+        "buyerCountry": { "type": "string", "maxLength": 3 },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdByName": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "assetKind": { "type": "string", "enum": ["military", "resource"] },
+        "assetKey": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "quantity": { "type": "number" },
+        "totalPriceM": { "type": "number" },
+        "status": { "type": "string", "enum": ["open", "accepted", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sellerCountry", "createdBy", "createdByName", "assetKind", "assetKey", "quantity", "totalPriceM", "status", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Public message in World or Diplomacy chat.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "channel": { "type": "string", "enum": ["world", "diplomacy", "country"] },
+        "senderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "countryCode": { "type": "string", "minLength": 2, "maxLength": 3, "pattern": "^[A-Z]{2,3}$" },
+        "text": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "channel", "senderId", "senderName", "countryCode", "text", "createdAt"]
+    },
+    "BuildRequest": {
+      "title": "BuildRequest",
+      "description": "Player request for a building/brand/landmark in any city.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "requesterId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "requesterName": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "countryCode": { "type": "string", "minLength": 2, "maxLength": 3, "pattern": "^[A-Z]{2,3}$" },
+        "cityIndex": { "type": "number" },
+        "buildingKey": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "note": { "type": "string", "maxLength": 240 },
+        "upvotes": { "type": "array" },
+        "status": { "type": "string", "enum": ["open", "fulfilled"] },
+        "fulfilledBy": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "requesterId", "requesterName", "countryCode", "cityIndex", "buildingKey", "note", "upvotes", "status", "createdAt", "updatedAt"]
+    },
+    "MatchResult": {
+      "title": "MatchResult",
+      "description": "Recorded Football or Cricket international match outcome.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sport": { "type": "string", "enum": ["football", "cricket"] },
+        "homeCode": { "type": "string", "minLength": 2, "maxLength": 3, "pattern": "^[A-Z]{2,3}$" },
+        "awayCode": { "type": "string", "minLength": 2, "maxLength": 3, "pattern": "^[A-Z]{2,3}$" },
+        "homeScore": { "type": "string", "maxLength": 24 },
+        "awayScore": { "type": "string", "maxLength": 24 },
+        "winnerCode": { "type": "string", "maxLength": 8 },
+        "stadium": { "type": "string", "maxLength": 80 },
+        "revenueM": { "type": "number" },
+        "events": { "type": "array" },
+        "playedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sport", "homeCode", "awayCode", "homeScore", "awayScore", "winnerCode", "stadium", "revenueM", "events", "playedBy", "createdAt"]
+    },
+    "CitizenPoll": {
+      "title": "CitizenPoll",
+      "description": "Suggestion poll created by a country's Prime Minister for citizens to vote on.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "countryCode": { "type": "string", "minLength": 2, "maxLength": 3, "pattern": "^[A-Z]{2,3}$" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdByName": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "question": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "options": { "type": "array" },
+        "voteCounts": { "type": "object" },
+        "voterIds": { "type": "array" },
+        "status": { "type": "string", "enum": ["open", "closed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "countryCode", "createdBy", "createdByName", "question", "options", "voteCounts", "voterIds", "status", "createdAt", "updatedAt"]
+    },
+    "MatchLock": {
+      "title": "MatchLock",
+      "description": "Server-clock 24-hour cooldown lock preventing a PM or country from hosting more than 1 match per 24 hours.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "countryCode": { "type": "string", "minLength": 2, "maxLength": 3, "pattern": "^[A-Z]{2,3}$" },
+        "lastHostedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "countryCode", "lastHostedAt"]
+    }
+  },
+  "firestore": {
+    "/users_private/{uid}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "PII-isolated private user email records."
+    },
+    "/players/{uid}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Public player profiles and career standings."
+    },
+    "/villas/{villaId}": {
+      "schema": { "$ref": "#/entities/VillaClaim" },
+      "description": "Claimed residential villa plots across 50 countries."
+    },
+    "/countries/{countryCode}": {
+      "schema": { "$ref": "#/entities/CountryDelta" },
+      "description": "Live nation state overrides (economy, borders, elections, buildings, military, sports)."
+    },
+    "/trades/{tradeId}": {
+      "schema": { "$ref": "#/entities/TradeOffer" },
+      "description": "Global nation-to-nation military hardware & supply trade listings."
+    },
+    "/chat/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Real-time World, Country and Diplomacy chat feed."
+    },
+    "/requests/{requestId}": {
+      "schema": { "$ref": "#/entities/BuildRequest" },
+      "description": "Player-submitted city building and landmark requests."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchResult" },
+      "description": "Official Football and Cricket match results."
+    },
+    "/polls/{pollId}": {
+      "schema": { "$ref": "#/entities/CitizenPoll" },
+      "description": "PM-created suggestion polls for citizens."
+    },
+    "/match_locks/{lockId}": {
+      "schema": { "$ref": "#/entities/MatchLock" },
+      "description": "Server-enforced 24-hour match hosting cooldown lock per PM and per country."
+    }
+  }
+}

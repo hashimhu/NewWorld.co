@@ -1,0 +1,6 @@
+{
+  "name": "Sovereign Realm",
+  "description": "Real-time multiplayer world simulation with 50 countries, 2,500 cities, 50,000 claimable villas, live elections, border control, arms trade, airports, brands, football and cricket teams, and global leaderboards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

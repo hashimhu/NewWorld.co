@@ -1,0 +1,499 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isCountryCode(code) {
+      return code is string && code.size() >= 2 && code.size() <= 3 && code.matches('^[A-Z]{2,3}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'amina.zahid0987@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isNonNegNumber(n, maxVal) {
+      return (n is int || n is float) && n >= 0 && n <= maxVal;
+    }
+
+    function isValidString(s, minLen, maxLen) {
+      return s is string && s.size() >= minLen && s.size() <= maxLen;
+    }
+
+    // Validation Blueprints
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'createdAt']) &&
+        isValidId(data.uid) &&
+        isValidString(data.email, 3, 200) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPlayer(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'homeCountry', 'cashK', 'careerTrack',
+          'careerXp', 'careerRank', 'villaCount', 'prestige',
+          'isWorldBuilder', 'lastShiftAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'homeCountry', 'cashK', 'careerTrack',
+          'careerXp', 'careerRank', 'villaCount', 'prestige',
+          'isWorldBuilder', 'lastShiftAt', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidString(data.name, 2, 40) &&
+        isCountryCode(data.homeCountry) &&
+        isNonNegNumber(data.cashK, 100000000) &&
+        data.careerTrack in ['military', 'civil', 'sports', 'politics'] &&
+        isNonNegNumber(data.careerXp, 10000000) &&
+        isNonNegNumber(data.careerRank, 12) &&
+        isNonNegNumber(data.villaCount, 5000) &&
+        isNonNegNumber(data.prestige, 10000000) &&
+        data.isWorldBuilder is bool &&
+        isNonNegNumber(data.lastShiftAt, 9999999999999) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVilla(data) {
+      return data.keys().hasAll([
+          'id', 'countryCode', 'cityIndex', 'plotIndex',
+          'ownerId', 'ownerName', 'villaName', 'tier', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'countryCode', 'cityIndex', 'plotIndex',
+          'ownerId', 'ownerName', 'villaName', 'tier', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isCountryCode(data.countryCode) &&
+        isNonNegNumber(data.cityIndex, 49) &&
+        isNonNegNumber(data.plotIndex, 19) &&
+        isValidId(data.ownerId) &&
+        isValidString(data.ownerName, 2, 40) &&
+        isValidString(data.villaName, 2, 50) &&
+        data.tier is int && data.tier >= 1 && data.tier <= 4 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCountryDelta(data) {
+      return data.keys().hasAll(['code', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'code', 'gdpB', 'treasuryM', 'taxPct', 'happiness',
+          'supplyChainIndex', 'border', 'president', 'primeMinister',
+          'election', 'resources', 'military', 'football', 'cricket',
+          'cityBuildings', 'claimedVillaCount', 'lastMatchHostedAt', 'updatedBy', 'updatedAt'
+        ]) &&
+        isCountryCode(data.code) &&
+        isValidId(data.updatedBy) &&
+        data.updatedAt is timestamp &&
+        (!('gdpB' in data) || isNonNegNumber(data.gdpB, 5000000)) &&
+        (!('treasuryM' in data) || isNonNegNumber(data.treasuryM, 50000000)) &&
+        (!('taxPct' in data) || isNonNegNumber(data.taxPct, 60)) &&
+        (!('happiness' in data) || isNonNegNumber(data.happiness, 100)) &&
+        (!('supplyChainIndex' in data) || isNonNegNumber(data.supplyChainIndex, 100)) &&
+        (!('claimedVillaCount' in data) || isNonNegNumber(data.claimedVillaCount, 1000)) &&
+        (!('lastMatchHostedAt' in data) || isNonNegNumber(data.lastMatchHostedAt, 9999999999999)) &&
+        (!('border' in data) || data.border is map) &&
+        (!('president' in data) || data.president == null || data.president is map) &&
+        (!('primeMinister' in data) || data.primeMinister == null || data.primeMinister is map) &&
+        (!('election' in data) || data.election is map) &&
+        (!('resources' in data) || data.resources is map) &&
+        (!('military' in data) || data.military is map) &&
+        (!('football' in data) || data.football is map) &&
+        (!('cricket' in data) || data.cricket is map) &&
+        (!('cityBuildings' in data) || data.cityBuildings is map);
+    }
+
+    function isValidTrade(data) {
+      return data.keys().hasAll([
+          'id', 'sellerCountry', 'createdBy', 'createdByName',
+          'assetKind', 'assetKey', 'quantity', 'totalPriceM', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'sellerCountry', 'buyerCountry', 'createdBy', 'createdByName',
+          'assetKind', 'assetKey', 'quantity', 'totalPriceM', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isCountryCode(data.sellerCountry) &&
+        (!('buyerCountry' in data) || isValidString(data.buyerCountry, 0, 3)) &&
+        isValidId(data.createdBy) &&
+        isValidString(data.createdByName, 2, 40) &&
+        data.assetKind in ['military', 'resource'] &&
+        isValidString(data.assetKey, 1, 40) &&
+        data.quantity is int && data.quantity >= 1 && data.quantity <= 10000 &&
+        isNonNegNumber(data.totalPriceM, 5000000) &&
+        data.status in ['open', 'accepted', 'cancelled'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidChat(data) {
+      return data.keys().hasAll([
+          'id', 'channel', 'senderId', 'senderName', 'countryCode', 'text', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'channel', 'senderId', 'senderName', 'countryCode', 'text', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.channel in ['world', 'diplomacy', 'country'] &&
+        isValidId(data.senderId) &&
+        isValidString(data.senderName, 2, 40) &&
+        isCountryCode(data.countryCode) &&
+        isValidString(data.text, 1, 400) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidRequest(data) {
+      return data.keys().hasAll([
+          'id', 'requesterId', 'requesterName', 'countryCode', 'cityIndex',
+          'buildingKey', 'note', 'upvotes', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'requesterId', 'requesterName', 'countryCode', 'cityIndex',
+          'buildingKey', 'note', 'upvotes', 'status', 'fulfilledBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.requesterId) &&
+        isValidString(data.requesterName, 2, 40) &&
+        isCountryCode(data.countryCode) &&
+        isNonNegNumber(data.cityIndex, 49) &&
+        isValidString(data.buildingKey, 2, 40) &&
+        isValidString(data.note, 0, 240) &&
+        data.upvotes is list && data.upvotes.size() <= 500 &&
+        (data.upvotes.size() == 0 || data.upvotes[0] is string) &&
+        data.status in ['open', 'fulfilled'] &&
+        (!('fulfilledBy' in data) || isValidString(data.fulfilledBy, 1, 40)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPoll(data) {
+      return data.keys().hasAll([
+          'id', 'countryCode', 'createdBy', 'createdByName', 'question',
+          'options', 'voteCounts', 'voterIds', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'countryCode', 'createdBy', 'createdByName', 'question',
+          'options', 'voteCounts', 'voterIds', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isCountryCode(data.countryCode) &&
+        isValidId(data.createdBy) &&
+        isValidString(data.createdByName, 2, 40) &&
+        isValidString(data.question, 3, 180) &&
+        data.options is list && data.options.size() >= 2 && data.options.size() <= 4 &&
+        data.options[0] is string &&
+        data.voteCounts is map &&
+        data.voterIds is list && data.voterIds.size() <= 500 &&
+        (data.voterIds.size() == 0 || data.voterIds[0] is string) &&
+        data.status in ['open', 'closed'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMatch(data) {
+      return data.keys().hasAll([
+          'id', 'sport', 'homeCode', 'awayCode', 'homeScore', 'awayScore',
+          'winnerCode', 'stadium', 'revenueM', 'events', 'playedBy', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'sport', 'homeCode', 'awayCode', 'homeScore', 'awayScore',
+          'winnerCode', 'stadium', 'revenueM', 'events', 'playedBy', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.sport in ['football', 'cricket'] &&
+        isCountryCode(data.homeCode) &&
+        isCountryCode(data.awayCode) &&
+        isValidString(data.homeScore, 1, 24) &&
+        isValidString(data.awayScore, 1, 24) &&
+        isValidString(data.winnerCode, 2, 8) &&
+        isValidString(data.stadium, 2, 80) &&
+        isNonNegNumber(data.revenueM, 10000) &&
+        data.events is list && data.events.size() <= 30 &&
+        (data.events.size() == 0 || data.events[0] is map) &&
+        isValidId(data.playedBy) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidMatchLock(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'countryCode', 'lastHostedAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'countryCode', 'lastHostedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        isCountryCode(data.countryCode) &&
+        data.lastHostedAt is timestamp;
+    }
+
+    // 1. Admins (read-only by owner)
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    // 2. Private User PII (Strictly owner or admin)
+    match /users_private/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() && isValidId(uid) && request.auth.uid == uid &&
+        isValidUserPrivate(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        request.auth.token.email is string &&
+        incoming().email.lower() == request.auth.token.email.lower() &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // 3. Public Player Profiles (No PII)
+    match /players/{uid} {
+      allow get: if isSignedIn() && isValidId(uid);
+      allow list: if isSignedIn() && resource.data.villaCount >= 0;
+      allow create: if isVerified() && isValidId(uid) && request.auth.uid == uid &&
+        isValidPlayer(incoming()) &&
+        incoming().id == request.auth.uid &&
+        incoming().isWorldBuilder == false &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(uid) && isValidPlayer(incoming()) && (
+        isAdmin() ||
+        (
+          request.auth.uid == uid &&
+          incoming().id == existing().id &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().isWorldBuilder == existing().isWorldBuilder &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'homeCountry', 'cashK', 'careerTrack',
+            'careerXp', 'careerRank', 'villaCount', 'prestige',
+            'lastShiftAt', 'updatedAt'
+          ])
+        )
+      );
+      allow delete: if false;
+    }
+
+    // 4. Villas (50,000 resident plots)
+    match /villas/{villaId} {
+      allow get: if isSignedIn() && isValidId(villaId);
+      allow list: if isSignedIn() && resource.data.tier >= 1 && resource.data.tier <= 4;
+      allow create: if isVerified() && isValidId(villaId) &&
+        isValidVilla(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().id == villaId &&
+        incoming().tier == 1 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(villaId) && isValidVilla(incoming()) && (
+        isAdmin() ||
+        (
+          existing().ownerId == request.auth.uid &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().countryCode == existing().countryCode &&
+          incoming().cityIndex == existing().cityIndex &&
+          incoming().plotIndex == existing().plotIndex &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['villaName', 'tier', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin();
+    }
+
+    // 5. Countries (Dynamic multiplayer world state deltas)
+    match /countries/{countryCode} {
+      allow get: if isSignedIn() && isCountryCode(countryCode);
+      allow list: if isSignedIn() && resource.data.code != '';
+      allow create: if isVerified() && isCountryCode(countryCode) &&
+        isValidCountryDelta(incoming()) &&
+        incoming().code == countryCode &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isCountryCode(countryCode) &&
+        isValidCountryDelta(incoming()) &&
+        incoming().code == existing().code &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'gdpB', 'treasuryM', 'taxPct', 'happiness',
+            'supplyChainIndex', 'border', 'president', 'primeMinister',
+            'election', 'resources', 'military', 'football', 'cricket',
+            'cityBuildings', 'claimedVillaCount', 'lastMatchHostedAt', 'updatedBy', 'updatedAt'
+          ])
+        );
+      allow delete: if false;
+    }
+
+    // 6. Trades (Global Arms & Supply Market)
+    match /trades/{tradeId} {
+      allow get: if isSignedIn() && isValidId(tradeId);
+      allow list: if isSignedIn() && resource.data.status in ['open', 'accepted', 'cancelled'];
+      allow create: if isVerified() && isValidId(tradeId) &&
+        isValidTrade(incoming()) &&
+        incoming().id == tradeId &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().status == 'open' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(tradeId) && isValidTrade(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().sellerCountry == existing().sellerCountry &&
+        incoming().assetKind == existing().assetKind &&
+        incoming().assetKey == existing().assetKey &&
+        incoming().quantity == existing().quantity &&
+        incoming().totalPriceM == existing().totalPriceM &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            existing().status == 'open' &&
+            incoming().status in ['accepted', 'cancelled'] &&
+            (
+              (incoming().status == 'accepted' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'buyerCountry', 'updatedAt'])) ||
+              (incoming().status == 'cancelled' && existing().createdBy == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+            )
+          )
+        );
+      allow delete: if isAdmin();
+    }
+
+    // 7. Global Chat (World & Diplomacy)
+    match /chat/{messageId} {
+      allow get: if isSignedIn() && isValidId(messageId);
+      allow list: if isSignedIn() && resource.data.channel in ['world', 'diplomacy', 'country'];
+      allow create: if isVerified() && isValidId(messageId) &&
+        isValidChat(incoming()) &&
+        incoming().id == messageId &&
+        incoming().senderId == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // 8. Build Requests (Public Request Desk)
+    match /requests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId);
+      allow list: if isSignedIn() && resource.data.status in ['open', 'fulfilled'];
+      allow create: if isVerified() && isValidId(requestId) &&
+        isValidRequest(incoming()) &&
+        incoming().id == requestId &&
+        incoming().requesterId == request.auth.uid &&
+        incoming().status == 'open' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(requestId) && isValidRequest(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().requesterId == existing().requesterId &&
+        incoming().countryCode == existing().countryCode &&
+        incoming().cityIndex == existing().cityIndex &&
+        incoming().buildingKey == existing().buildingKey &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            existing().status == 'open' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['upvotes', 'updatedAt'])
+          ) ||
+          (
+            existing().status == 'open' &&
+            incoming().status == 'fulfilled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'fulfilledBy', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin();
+    }
+
+    // 9. Football & Cricket Match Results
+    match /matches/{matchId} {
+      allow get: if isSignedIn() && isValidId(matchId);
+      allow list: if isSignedIn() && resource.data.sport in ['football', 'cricket'];
+      allow create: if isVerified() && isValidId(matchId) &&
+        isValidMatch(incoming()) &&
+        incoming().id == matchId &&
+        incoming().playedBy == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // 10. PM Citizen Suggestion Polls
+    match /polls/{pollId} {
+      allow get: if isSignedIn() && isValidId(pollId);
+      allow list: if isSignedIn() && resource.data.status in ['open', 'closed'];
+      allow create: if isVerified() && isValidId(pollId) &&
+        isValidPoll(incoming()) &&
+        incoming().id == pollId &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().status == 'open' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(pollId) && isValidPoll(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().countryCode == existing().countryCode &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().question == existing().question &&
+        incoming().options == existing().options &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            existing().status == 'open' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['voteCounts', 'voterIds', 'updatedAt'])
+          ) ||
+          (
+            existing().status == 'open' &&
+            existing().createdBy == request.auth.uid &&
+            incoming().status == 'closed' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin();
+    }
+
+    // 11. Server-Clock 24-Hour Match Hosting Locks (no admin bypass)
+    match /match_locks/{lockId} {
+      allow get: if isSignedIn() && isValidId(lockId);
+      allow list: if false;
+      allow create: if isVerified() && isValidId(lockId) &&
+        isValidMatchLock(incoming()) &&
+        incoming().id == lockId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().lastHostedAt == request.time;
+      allow update: if isVerified() && isValidId(lockId) &&
+        isValidMatchLock(incoming()) &&
+        incoming().id == lockId &&
+        incoming().ownerId == request.auth.uid &&
+        request.time >= existing().lastHostedAt + duration.value(24, 'h') &&
+        incoming().lastHostedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}
