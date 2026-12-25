@@ -1,7 +1,21 @@
 import { useEffect, useState } from 'react';
-import { X, Send, ThumbsUp, Hammer, Check, PlusCircle } from 'lucide-react';
+import { X, Send, ThumbsUp, Hammer, Check, PlusCircle, BadgeCheck } from 'lucide-react';
 import { BUILDINGS, BUILDING_MAP } from '../../shared/catalog.ts';
 import type { BuildRequest, BuildingKey, ChatMessage, CountryState } from '../../shared/types.ts';
+
+const VERIFIED_CREATOR_UID = '5YYcO9RBibOjKcc981cTReBaxLe2';
+
+function BlueTick() {
+  return (
+    <BadgeCheck
+      className="w-3.5 h-3.5 inline-block shrink-0 align-middle"
+      fill="#3B82F6"
+      stroke="#FFFFFF"
+      strokeWidth={2.2}
+      aria-label="Verified"
+    />
+  );
+}
 
 export type CommsTab = 'world' | 'country' | 'requests' | 'diplomacy';
 
@@ -201,8 +215,11 @@ export function CommsDrawer({
                         <div className="text-xs font-semibold text-[#F1F5F9]">
                           {b?.label ?? req.buildingKey}
                         </div>
-                        <div className="text-[11px] text-[#94A3B8]">
-                          {c?.flag} {c?.cities[req.cityIndex] ?? 'City'}, {c?.name ?? req.countryCode} · by {req.requesterName}
+                        <div className="text-[11px] text-[#94A3B8] flex items-center gap-1 flex-wrap">
+                          <span>
+                            {c?.flag} {c?.cities[req.cityIndex] ?? 'City'}, {c?.name ?? req.countryCode} · by {req.requesterName}
+                          </span>
+                          {req.requesterId === VERIFIED_CREATOR_UID && <BlueTick />}
                         </div>
                       </div>
                       <span
@@ -282,8 +299,9 @@ export function CommsDrawer({
                 </button>
               </div>
               <div className="text-[11px] text-[#94A3B8] flex items-center justify-between gap-2">
-                <span className="truncate">
+                <span className="truncate flex items-center gap-1">
                   PM: <span className="text-[#E2B155]">{activeChatCountry.primeMinister?.name ?? '1st villa owner'}</span>
+                  {activeChatCountry.primeMinister?.playerId === VERIFIED_CREATOR_UID && <BlueTick />}
                 </span>
                 <span className="truncate">
                   Pres: <span className="text-[#CBD5E1]">{activeChatCountry.president?.name ?? '2nd villa owner'}</span>
@@ -372,8 +390,9 @@ export function CommsDrawer({
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className="font-semibold text-[#F1F5F9] truncate">
-                        {c?.flag} {m.senderName}
+                      <span className="font-semibold text-[#F1F5F9] truncate flex items-center gap-1">
+                        <span>{c?.flag} {m.senderName}</span>
+                        {m.senderId === VERIFIED_CREATOR_UID && <BlueTick />}
                       </span>
                       <span className="text-[10px] text-[#64748B] font-mono shrink-0">
                         {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
